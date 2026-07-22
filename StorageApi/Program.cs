@@ -9,6 +9,9 @@ namespace StorageApi
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            builder.Logging.ClearProviders();
+            builder.Logging.AddConsole();
+
             builder.Services.AddDbContext<StorageApiContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("StorageApiContext") ?? throw new InvalidOperationException("Connection string 'StorageApiContext' not found.")));
 
@@ -23,6 +26,10 @@ namespace StorageApi
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
+                using var scope = app.Services.CreateScope();
+                var database = scope.ServiceProvider.GetRequiredService<StorageApiContext>();
+                database.Database.Migrate();
+
                 app.MapOpenApi();
                 app.UseSwaggerUI(options =>
                 {
@@ -32,6 +39,9 @@ namespace StorageApi
             }
 
             app.UseHttpsRedirection();
+
+            app.UseDefaultFiles();
+            app.UseStaticFiles();
 
             app.UseAuthorization();
 
